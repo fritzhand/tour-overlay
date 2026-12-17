@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acme Board · tour-overlay example</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <nav class="side" data-tour="nav" aria-label="Main">
+        <div class="logo">Acme Board</div>
+        <a href="/" aria-current="page">Dashboard</a>
+        <a href="/">Projects</a>
+        <a href="/">Reports</a>
+        <a href="/settings.html">Settings</a>
+      </nav>
+      <main class="main">
+        <div class="top">
+          <button class="btn menu-button" data-tour="menu-button" aria-label="Menu">Menu</button>
+          <h1>Dashboard</h1>
+          <input class="search" data-tour="search" type="search" placeholder="Search projects, tasks, comments" aria-label="Search" />
+          <button class="btn" data-tour-open data-tour="tour-button">Take the tour</button>
+          <button class="btn btn-primary" data-tour="new-project">New project</button>
+        </div>
+        <section class="stats" data-tour="stats" aria-label="This week">
+          <div class="stat"><b>42</b><span>Open tasks</span></div>
+          <div class="stat"><b>17</b><span>Done this week</span></div>
+          <div class="stat"><b>3</b><span>Projects due soon</span></div>
+        </section>
+        <section class="card" data-tour="projects">
+          <h2>Projects</h2>
+          <div class="row"><div>Website refresh</div><div class="bar"><i style="width: 72%"></i></div><span>Sam</span></div>
+          <div class="row"><div>Spring campaign</div><div class="bar"><i style="width: 40%"></i></div><span>Priya</span></div>
+          <div class="row"><div>Mobile onboarding</div><div class="bar"><i style="width: 15%"></i></div><span>Alex</span></div>
+          <div class="row"><div>Pricing page</div><div class="bar"><i style="width: 90%"></i></div><span>Jordan</span></div>
+        </section>
+        <p style="color: var(--muted); font-size: 13px">
+          Example data. Open this page with <a href="/?tour=projects">?tour=projects</a> to aim the launcher at a chapter.
+        </p>
+      </main>
+    </div>
+    <script type="module" src="/tour.js"></script>
+  </body>
+</html>

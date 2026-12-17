@@ -1,0 +1,45 @@
+/* The example app's own styles. Nothing here is needed by the tour. */
+:root {
+  --bg: #f6f7f9; --panel: #fff; --ink: #16191d; --muted: #5b6470; --line: #e3e6ea; --brand: #2453d6;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1216; --panel: #171b21; --ink: #eef1f4; --muted: #9aa4af; --line: #262c35; --brand: #8fb0ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+a { color: inherit; }
+.shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.side { background: var(--panel); border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
+.logo { font-weight: 700; font-size: 18px; margin: 0 8px 18px; }
+.side a { text-decoration: none; padding: 8px 10px; border-radius: 8px; color: var(--muted); }
+.side a[aria-current="page"], .side a:hover { background: var(--bg); color: var(--ink); }
+.main { padding: 20px 28px 40px; min-width: 0; }
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.top h1 { font-size: 22px; margin: 0 auto 0 0; }
+.search { width: min(320px, 40vw); height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; }
+.btn { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
+.btn-primary { background: var(--brand); border-color: transparent; color: #fff; }
+@media (prefers-color-scheme: dark) { .btn-primary { color: #0c1424; } }
+.menu-button { display: none; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.stat b { display: block; font-size: 26px; }
+.stat span { color: var(--muted); font-size: 13px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 16px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; margin: 10px 0; }
+.row { display: grid; grid-template-columns: 1fr 120px 100px; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.row span { color: var(--muted); font-size: 13px; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--brand); }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { display: none; }
+  .menu-button { display: inline-block; }
+  .main { padding: 14px 16px 40px; }
+  .top { flex-wrap: wrap; }
+  .search { order: 3; width: 100%; }
+  .stats { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 1fr 80px; }
+  .row span:last-child { display: none; }
+}

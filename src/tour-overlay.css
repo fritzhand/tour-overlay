@@ -1,0 +1,437 @@
+/* tour-overlay: the launcher, the spotlight and the caption card.
+
+   Theming: every color, radius and font is a custom property on .to-layer. Override any
+   of them in your own CSS, for example:
+
+     .to-layer { --to-accent: #0b6bcb; --to-fill: #0b6bcb; --to-on-fill: #fff; --to-font: Inter, sans-serif; }
+
+   Dark mode follows the system unless the tour is created with theme: "light" or "dark". */
+
+.to-layer {
+  --to-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --to-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --to-surface: #ffffff;
+  --to-raised: #f1f3f5;
+  --to-text: #16191d;
+  --to-muted: #4a525c;
+  --to-faint: #5f6873;
+  --to-line: rgba(22, 25, 29, 0.12);
+  --to-line-2: rgba(22, 25, 29, 0.22);
+  --to-accent: #2453d6;
+  --to-fill: #2453d6;
+  --to-fill-hover: #1c45b8;
+  --to-on-fill: #ffffff;
+  --to-scrim: rgba(10, 14, 20, 0.5);
+  --to-warn-bg: rgba(214, 125, 24, 0.14);
+  --to-warn-text: #8a4a05;
+  --to-shadow: 0 10px 30px rgba(10, 14, 20, 0.18);
+  --to-radius: 16px;
+  --to-ring: 3px;
+  --to-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: var(--to-font);
+  -webkit-font-smoothing: antialiased;
+  box-sizing: border-box;
+}
+.to-layer *,
+.to-layer *::before,
+.to-layer *::after {
+  box-sizing: inherit;
+}
+
+.to-layer[data-to-theme="dark"] {
+  --to-surface: #171b21;
+  --to-raised: #222831;
+  --to-text: #eef1f4;
+  --to-muted: #b3bcc6;
+  --to-faint: #8f99a5;
+  --to-line: rgba(238, 241, 244, 0.1);
+  --to-line-2: rgba(238, 241, 244, 0.18);
+  --to-accent: #8fb0ff;
+  --to-fill: #8fb0ff;
+  --to-fill-hover: #a9c2ff;
+  --to-on-fill: #0c1424;
+  --to-scrim: rgba(0, 0, 0, 0.62);
+  --to-warn-bg: rgba(240, 160, 70, 0.14);
+  --to-warn-text: #f3b26a;
+  --to-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+@media (prefers-color-scheme: dark) {
+  .to-layer[data-to-theme="auto"] {
+    --to-surface: #171b21;
+    --to-raised: #222831;
+    --to-text: #eef1f4;
+    --to-muted: #b3bcc6;
+    --to-faint: #8f99a5;
+    --to-line: rgba(238, 241, 244, 0.1);
+    --to-line-2: rgba(238, 241, 244, 0.18);
+    --to-accent: #8fb0ff;
+    --to-fill: #8fb0ff;
+    --to-fill-hover: #a9c2ff;
+    --to-on-fill: #0c1424;
+    --to-scrim: rgba(0, 0, 0, 0.62);
+    --to-warn-bg: rgba(240, 160, 70, 0.14);
+    --to-warn-text: #f3b26a;
+    --to-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* ── Launcher and closing card ─────────────────────────── */
+.to-backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--to-scrim);
+}
+.to-dialog {
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: var(--to-surface);
+  color: var(--to-text);
+  border: 1px solid var(--to-line-2);
+  border-radius: var(--to-radius);
+  box-shadow: var(--to-shadow);
+  padding: 24px 24px 18px;
+}
+.to-h {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--to-text);
+}
+.to-lede {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--to-muted);
+}
+.to-chapters {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.to-chapter {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--to-line);
+  border-radius: 10px;
+  background: var(--to-raised);
+  color: var(--to-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms var(--to-ease);
+}
+.to-chapter:hover {
+  border-color: var(--to-accent);
+}
+.to-dim {
+  color: var(--to-faint);
+  font-family: var(--to-font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.to-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+.to-actions .to-btn-quiet:last-child {
+  margin-left: auto;
+}
+.to-fine {
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--to-faint);
+}
+
+/* ── Buttons ───────────────────────────────────────────── */
+.to-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--to-line-2);
+  background: var(--to-surface);
+  color: var(--to-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--to-ease),
+    color 150ms var(--to-ease),
+    transform 120ms var(--to-ease);
+}
+.to-btn:hover {
+  background: var(--to-raised);
+}
+.to-btn:active {
+  transform: scale(0.98);
+}
+.to-btn-primary {
+  background: var(--to-fill);
+  border-color: transparent;
+  color: var(--to-on-fill);
+}
+.to-btn-primary:hover {
+  background: var(--to-fill-hover);
+}
+.to-btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--to-muted);
+  padding: 0 10px;
+}
+.to-btn-quiet:hover {
+  background: transparent;
+  color: var(--to-text);
+}
+.to-layer :focus-visible {
+  outline: 3px solid var(--to-accent);
+  outline-offset: 2px;
+}
+
+/* ── Spotlight: a ring around the element, dimming the rest.
+   It takes no pointer events, so the page underneath stays usable. ── */
+.to-spot {
+  position: fixed;
+  pointer-events: none;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 var(--to-ring) var(--to-accent),
+    0 0 0 100vmax var(--to-scrim);
+  transition:
+    left 300ms var(--to-ease),
+    top 300ms var(--to-ease),
+    width 300ms var(--to-ease),
+    height 300ms var(--to-ease),
+    opacity 180ms var(--to-ease);
+}
+.to-spot[data-off="true"] {
+  opacity: 0;
+}
+
+/* ── The card. Its place comes from placeCard (a transform). ── */
+.to-card {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: min(400px, calc(100vw - 24px));
+  overflow: hidden;
+  padding: 14px 16px 12px;
+  background: var(--to-surface);
+  color: var(--to-text);
+  border: 1px solid var(--to-line-2);
+  border-radius: var(--to-radius);
+  box-shadow: var(--to-shadow);
+  transition:
+    transform 300ms var(--to-ease),
+    opacity 150ms var(--to-ease);
+}
+.to-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: var(--to-line);
+}
+.to-progress i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--to-accent);
+  transform-origin: left;
+  animation: to-fill linear forwards;
+}
+@keyframes to-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.to-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.to-eyebrow {
+  font-family: var(--to-font-mono);
+  font-size: 12px;
+  color: var(--to-faint);
+}
+.to-title {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--to-text);
+}
+.to-text {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--to-muted);
+}
+.to-link-row {
+  margin: -4px 0 10px;
+}
+.to-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--to-accent);
+}
+.to-blocked {
+  margin: -4px 0 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--to-warn-text);
+  background: var(--to-warn-bg);
+}
+.to-blocked[hidden] {
+  display: none;
+}
+.to-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.to-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--to-muted);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--to-ease),
+    color 150ms var(--to-ease);
+}
+.to-icon:hover {
+  background: var(--to-raised);
+  color: var(--to-text);
+}
+.to-icon[disabled] {
+  opacity: 0.4;
+  cursor: default;
+  background: transparent;
+}
+.to-icon.to-play {
+  background: var(--to-fill);
+  color: var(--to-on-fill);
+}
+.to-icon.to-play:hover {
+  background: var(--to-fill-hover);
+}
+.to-close {
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
+}
+.to-pills {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--to-line);
+}
+.to-pill {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--to-line);
+  background: transparent;
+  color: var(--to-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.to-pill:hover {
+  background: var(--to-raised);
+  color: var(--to-text);
+}
+.to-pill[aria-pressed="true"] {
+  background: var(--to-text);
+  border-color: var(--to-text);
+  color: var(--to-surface);
+}
+.to-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .to-card {
+    width: calc(100vw - 24px);
+    padding: 12px 14px 10px;
+  }
+  .to-text {
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .to-dialog {
+    padding: 20px 18px 16px;
+  }
+  .to-h {
+    font-size: 23px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .to-card,
+  .to-spot,
+  .to-btn,
+  .to-chapter {
+    transition: none;
+  }
+  .to-progress i {
+    animation: none;
+    transform: none;
+    opacity: 0.35;
+  }
+}

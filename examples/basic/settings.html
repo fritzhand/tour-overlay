@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settings · Acme Board · tour-overlay example</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <nav class="side" aria-label="Main">
+        <div class="logo">Acme Board</div>
+        <a href="/">Dashboard</a>
+        <a href="/">Projects</a>
+        <a href="/">Reports</a>
+        <a href="/settings.html" aria-current="page">Settings</a>
+      </nav>
+      <main class="main">
+        <div class="top">
+          <h1>Settings</h1>
+          <button class="btn" data-tour-open data-tour="tour-button">Take the tour</button>
+        </div>
+        <section class="card" data-tour="team">
+          <h2>Team</h2>
+          <div class="row"><div>Sam Rivera</div><span>Admin</span><span>Active</span></div>
+          <div class="row"><div>Priya Shah</div><span>Editor</span><span>Active</span></div>
+          <div class="row"><div>Alex Kim</div><span>Viewer</span><span>Invited</span></div>
+        </section>
+        <section class="card" data-tour="billing">
+          <h2>Billing</h2>
+          <div class="row"><div>Team plan, 5 seats</div><span>Monthly</span><span>Renews 1 Feb</span></div>
+          <div class="row"><div>Invoices</div><span>12</span><span><a href="/settings.html">View</a></span></div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/tour.js"></script>
+  </body>
+</html>

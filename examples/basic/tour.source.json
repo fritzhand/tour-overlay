@@ -1,0 +1,95 @@
+{
+  "_about": "The example tour. Edit this file, then run `npm run example:build` to rebuild tour.json. Each step names its page, the data-tour element to spotlight (spot), and the words shown and spoken (text).",
+  "voice": { "engine": "none", "voice": "none", "speed": 1 },
+  "title": "Take the tour",
+  "lede": "A short look at Acme Board: where your projects live, how to find and start one, and where your team and billing settings are. The tour moves between pages on its own.",
+  "note": "This example has no voice files, so each step runs at reading pace.",
+  "pronounce": { "Acme": "Acme" },
+  "links": {
+    "docs": { "href": "https://github.com/fritzhand/tour-overlay#readme", "label": "Read how this tour is built" }
+  },
+  "chapters": [
+    { "id": "basics", "title": "The dashboard" },
+    { "id": "projects", "title": "Projects" },
+    { "id": "settings", "title": "Team and billing" }
+  ],
+  "steps": [
+    {
+      "id": "basics-welcome",
+      "chapter": "basics",
+      "page": "/",
+      "title": "Welcome to Acme Board",
+      "text": "This is your dashboard. The tour points at each part of it and says what it is for. Use the arrow keys to move on, or Esc to leave."
+    },
+    {
+      "id": "basics-nav",
+      "chapter": "basics",
+      "page": "/",
+      "spot": ["nav", "menu-button"],
+      "title": "Getting around",
+      "text": "The sidebar takes you to your projects, your reports and your settings. On a phone it folds into the menu button."
+    },
+    {
+      "id": "basics-stats",
+      "chapter": "basics",
+      "page": "/",
+      "spot": "stats",
+      "title": "This week at a glance",
+      "text": "Open tasks, tasks done this week and the projects due soon. The numbers update as your team works."
+    },
+    {
+      "id": "projects-search",
+      "chapter": "projects",
+      "page": "/",
+      "spot": "search",
+      "title": "Find anything",
+      "text": "Search looks through project names, tasks and comments. Press the slash key to jump here from anywhere."
+    },
+    {
+      "id": "projects-list",
+      "chapter": "projects",
+      "page": "/",
+      "spot": "projects",
+      "title": "Your projects",
+      "text": "Each row is a project, with its owner and how far along it is. Open one to see its tasks."
+    },
+    {
+      "id": "projects-new",
+      "chapter": "projects",
+      "page": "/",
+      "spot": "new-project",
+      "title": "Start a project",
+      "text": "New project asks for a name and who should be on it. You can invite people later."
+    },
+    {
+      "id": "settings-team",
+      "chapter": "settings",
+      "page": "/settings.html",
+      "spot": "team",
+      "title": "Your team",
+      "text": "Everyone who can see your projects is listed here. Invite people by email and choose what each person can change."
+    },
+    {
+      "id": "settings-billing",
+      "chapter": "settings",
+      "page": "/settings.html",
+      "spot": "billing",
+      "title": "Billing",
+      "text": "Your plan, the number of seats you pay for, and your invoices. Changes take effect on your next bill.",
+      "link": "docs"
+    },
+    {
+      "id": "settings-help",
+      "chapter": "settings",
+      "page": "/settings.html",
+      "spot": "tour-button",
+      "title": "Play it again",
+      "text": "The tour button replays this tour from any page. That is everything."
+    }
+  ],
+  "end": {
+    "title": "You have seen Acme Board",
+    "text": "Start a project, or invite your team first.",
+    "actions": [{ "href": "/", "label": "Go to the dashboard", "primary": true }]
+  }
+}

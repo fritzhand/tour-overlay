@@ -1,0 +1,69 @@
+{
+  "name": "tour-overlay",
+  "version": "0.1.0",
+  "description": "Narrated, captioned product tours: a spotlight on each part of your app, a caption card with the words, an optional voice, and a CLI that keeps the script, the voice takes and the app in step.",
+  "type": "module",
+  "license": "MIT",
+  "author": "tour-overlay contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fritzhand/tour-overlay.git"
+  },
+  "bugs": "https://github.com/fritzhand/tour-overlay/issues",
+  "homepage": "https://github.com/fritzhand/tour-overlay#readme",
+  "keywords": [
+    "product-tour",
+    "onboarding",
+    "walkthrough",
+    "spotlight",
+    "coachmarks",
+    "narration",
+    "accessibility",
+    "guided-tour"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./tour-overlay.css": "./dist/tour-overlay.css",
+    "./dist/tour-overlay.min.js": "./dist/tour-overlay.min.js",
+    "./dist/tour-overlay.iife.js": "./dist/tour-overlay.iife.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "tour-overlay": "./bin/tour-overlay.mjs"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "cli",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "sideEffects": ["*.css"],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test \"test/*.test.mjs\"",
+    "typecheck": "node scripts/build.mjs --styles-only && tsc --noEmit -p .",
+    "example": "npm run build && node scripts/serve.mjs examples/basic",
+    "example:build": "node bin/tour-overlay.mjs build examples/basic/tour.source.json -o examples/basic/tour.json && node bin/tour-overlay.mjs check examples/basic/tour.json --source examples/basic/tour.source.json --src examples/basic --pages /,/settings.html",
+    "prepublishOnly": "npm run typecheck && npm test",
+    "prepare": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  }
+}
