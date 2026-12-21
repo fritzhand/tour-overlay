@@ -82,6 +82,11 @@ export function takeOf(step: TourStep, manifest: VoiceManifest | null | undefine
   return { url: `${base}${encodeURIComponent(step.id)}.mp3?v=${t.hash}`, seconds: t.seconds };
 }
 
+/** Does any step have a take to play? Without one the tour is captions only, and says so. */
+export function hasVoice(script: TourScript, manifest: VoiceManifest | null | undefined): boolean {
+  return script.steps.some((s) => takeOf(s, manifest) !== null);
+}
+
 /** Allows safe link targets (https, http, site-relative paths, hashes); rejects javascript:, data:, protocol-relative //. */
 export function safeHref(href: string | null | undefined): string | null {
   const s = String(href ?? "").trim();
@@ -136,17 +141,49 @@ export function runFrom(script: TourScript, chapter: string, audience?: string |
   return script.steps.filter((s) => wanted.has(s.chapter));
 }
 
-/** Does the current location already show a step's page? Trailing slashes do not matter; a query in the step's page must be present. */
-export function samePage(stepPage: string | undefined, pathname: string, search = ""): boolean {
-  if (!stepPage) return true;
-  const norm = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
+/**
+ * Does the current location show a step's page? Returns the values of the page's `:name`
+ * segments ("/projects/:id" on "/projects/42" gives { id: "42" }), or null when it does
+ * not match. A `:name` segment matches any one non-empty segment. Trailing slashes do not
+ * matter; a query in the step's page must be present.
+ */
+export function matchPage(stepPage: string | undefined, pathname: string, search = ""): Record<string, string> | null {
+  if (!stepPage) return {};
+  const parts = (p: string) => p.split("/").filter(Boolean);
   const [path, query = ""] = stepPage.split("?");
-  if (norm(path) !== norm(pathname)) return false;
-  if (!query) return true;
-  const want = new URLSearchParams(query);
-  const have = new URLSearchParams(search);
-  for (const [k, v] of want) if (have.get(k) !== v) return false;
-  return true;
+  const want = parts(path);
+  const have = parts(pathname);
+  if (want.length !== have.length) return null;
+  const params: Record<string, string> = {};
+  for (let i = 0; i < want.length; i++) {
+    if (want[i].startsWith(":") && want[i].length > 1) params[want[i].slice(1)] = have[i];
+    else if (want[i] !== have[i]) return null;
+  }
+  if (query) {
+    const have = new URLSearchParams(search);
+    for (const [k, v] of new URLSearchParams(query)) if (have.get(k) !== v) return null;
+  }
+  return params;
+}
+
+/** Does the current location already show a step's page? See matchPage. */
+export function samePage(stepPage: string | undefined, pathname: string, search = ""): boolean {
+  return matchPage(stepPage, pathname, search) !== null;
+}
+
+/**
+ * The address to go to for a step's page, with its `:name` segments filled from `params`.
+ * Null when a segment has no value: the tour cannot know which record to open.
+ */
+export function fillPage(stepPage: string, params: Record<string, string>): string | null {
+  let missing = false;
+  const [path, query] = stepPage.split("?");
+  const filled = path.replace(/\/:([^/]+)/g, (_, k: string) => {
+    if (params[k] === undefined) missing = true;
+    return `/${encodeURIComponent(params[k] ?? "")}`;
+  });
+  if (missing) return null;
+  return query === undefined ? filled : `${filled}?${query}`;
 }
 
 /** `?tour` opens the launcher; `?tour=<chapter>` aims its Start at that chapter. */

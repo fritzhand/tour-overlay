@@ -5,7 +5,7 @@
      tour-overlay check <tour.json> [--source tour.source.json] [--src <dir>]... [--pages /,/settings]
                         [--voice --manifest voice-manifest.json --voice-dir public/tour/voice] [--no-style]
      tour-overlay voice <tour.json> --manifest voice-manifest.json --voice-dir public/tour/voice
-                        (--engine say|kokoro | --tts "<command>") [--all] [--only a,b] [--check]
+                        (--engine say|kokoro | --tts "<command>") [--all] [--only a,b] [--overwrite] [--check]
 */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -23,7 +23,7 @@ for (let i = 0; i < rest.length; i++) {
   }
   const key = a.replace(/^-+/, "");
   const next = rest[i + 1];
-  const boolean = ["check", "voice", "no-style", "all", "help"].includes(key);
+  const boolean = ["check", "voice", "no-style", "all", "overwrite", "help"].includes(key);
   const value = boolean || next === undefined || next.startsWith("-") ? true : (i++, next);
   if (key === "src") (flags.src ||= []).push(value);
   else flags[key] = value;
@@ -96,6 +96,7 @@ function cmdVoice() {
       voiceDir,
       command,
       all: !!flags.all,
+      overwrite: !!flags.overwrite,
       only: typeof flags.only === "string" ? new Set(flags.only.split(",")) : null,
     });
     mkdirSync(dirname(resolve(manifestPath)), { recursive: true });

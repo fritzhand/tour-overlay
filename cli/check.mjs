@@ -9,8 +9,9 @@
    - a line breaks the writing rules: an exclamation mark, a hype word, or more than three
      sentences (turn these off with --no-style);
    - with --voice: a step has no current take (none, made from other words or another
-     voice, or a missing or empty file), or a take or file is left over from a line that
-     is gone. */
+     voice, or a missing or empty file), or the manifest keeps a take for a line that is
+     gone. Files in the voice folder that the manifest does not name are left alone, so
+     several tours can share one folder. */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { buildScript, hashOf, render, DEFAULT_VOICE } from "./build.mjs";
@@ -122,12 +123,8 @@ export function checkTour(input) {
       else if (!(t.seconds > 0.5)) bad(`${s.id}: its take has no length`);
       else if (file && (!existsSync(file) || statSync(file).size < 1000)) bad(`${s.id}: take file ${relative(process.cwd(), file)} is missing or empty`);
     }
+    // Other files in the folder are not this tour's: another tour may share it.
     for (const id of Object.keys(takes)) if (!ids.has(id)) bad(`${id}: a take for a line that is gone. Run tour-overlay voice`);
-    if (input.voiceDir && existsSync(input.voiceDir)) {
-      for (const f of readdirSync(input.voiceDir)) {
-        if (f.endsWith(".mp3") && !ids.has(f.slice(0, -4))) bad(`${relative(process.cwd(), join(input.voiceDir, f))}: not a line of the script`);
-      }
-    }
   }
   return errors;
 }

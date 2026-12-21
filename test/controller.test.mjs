@@ -11,12 +11,12 @@ function memoryStorage() {
 globalThis.localStorage = memoryStorage();
 globalThis.sessionStorage = memoryStorage();
 
-function make(extra = {}) {
+function make(extra = {}, at = "/app") {
   localStorage.clear();
   sessionStorage.clear();
   const events = [];
   const steps = [];
-  let page = { pathname: "/app", search: "" };
+  let page = { pathname: at, search: "" };
   const navigated = [];
   const c = new TourController({
     script,
@@ -149,6 +149,30 @@ test("a multi-page site: the run is saved, and resume picks it up on the step's 
   const c3 = new TourController({ script, location: () => page, storageKey: "demo" });
   assert.equal(c3.resume(), false);
   assert.equal(sessionStorage.getItem("demo:run"), null);
+});
+
+test("page patterns: the run fills :name segments from the page it started on", () => {
+  const patterned = {
+    chapters: [{ id: "record", title: "A record" }],
+    steps: [
+      { id: "r1", chapter: "record", page: "/projects/:id", title: "Overview", text: "The record.", hash: "x1" },
+      { id: "r2", chapter: "record", page: "/projects/:id/files", title: "Files", text: "Its files.", hash: "x2" },
+      { id: "r3", chapter: "record", page: "/reports/:year", title: "Reports", text: "No year known.", hash: "x3" },
+    ],
+  };
+  const { c, navigated, steps } = make({ script: patterned }, "/projects/42");
+  const warn = mock.method(console, "warn", () => {});
+  c.start("record");
+  assert.deepEqual(navigated, [], "already on a page the pattern matches");
+  c.next();
+  assert.deepEqual(navigated, ["/projects/42/files"]);
+  c.next();
+  assert.equal(c.step.id, "r3", "no value for :year: the step runs where the visitor is");
+  assert.deepEqual(navigated, ["/projects/42/files"]);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.deepEqual(steps, ["r1", "r2", "r3"]);
+  warn.mock.restore();
+  c.close();
 });
 
 test("a script with no steps is refused", () => {

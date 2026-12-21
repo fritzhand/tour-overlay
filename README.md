@@ -82,7 +82,7 @@ for, in two or three sentences.
 | `chapter` | A chapter id. A chapter's steps sit together, in chapter order. |
 | `title`, `text` | The card's heading and words. `text` is also what is spoken. |
 | `say` | Optional: what to speak instead of `text`. |
-| `page` | Optional: the path (and query) the step runs on. |
+| `page` | Optional: the path (and query) the step runs on. A `:name` segment matches any one segment (`/projects/:id`); the run fills it in from the pages it has already been on. |
 | `spot` | Optional: a `data-tour` name, or a list of names; the first visible one wins (`["sidebar", "menu-button"]` for a layout that folds on a phone). |
 | `scene` | Optional: any JSON. Your `onStep` hook reads it to open a panel, switch a tab or select a record. |
 | `link` | Optional: `{ "href", "label" }`, or the name of an entry in the top-level `links` map. Opens in a new tab. |
@@ -139,8 +139,10 @@ npx tour-overlay voice public/tour.json \
   --engine kokoro
 ```
 
-Only lines with no take, or whose words or voice changed, are spoken. Then pass the
-manifest in:
+Only lines with no take, or whose words or voice changed, are spoken. When you remove a
+line, its take is deleted; other files in the folder are left alone. Give each tour (and
+each language) its own `--voice-dir`: the command stops rather than overwrite a file its
+manifest did not make, unless you pass `--overwrite`. Then pass the manifest in:
 
 ```js
 createTour({ script, manifest, audioBase: "/tour/voice/" });
@@ -207,30 +209,30 @@ Every color, radius and font is a custom property on `.to-layer`:
 
 ### React
 
-The overlay draws itself, so React only needs to create it once and, if you want, read its
-state:
+The overlay draws itself, so React only needs to create it once, destroy it on the way
+out, and call `start` from a click:
 
 ```tsx
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 import { createTour, type Tour } from "tour-overlay";
 
-export function useTour(script, options = {}) {
-  const [tour, setTour] = useState<Tour | null>(null);
+export function TourButton({ script, manifest }) {
+  const tour = useRef<Tour | null>(null);
   useEffect(() => {
-    const t = createTour({ script, ...options });
-    setTour(t);
-    return () => t.destroy();
-  }, [script]);
-  return tour;
-}
-
-export function useTourState(tour: Tour) {
-  return useSyncExternalStore(tour.subscribe, tour.getState);
+    const t = createTour({ script, manifest });
+    tour.current = t;
+    return () => {
+      t.destroy();
+      tour.current = null;
+    };
+  }, [script, manifest]);
+  return <button type="button" onClick={() => tour.current?.start()}>Take the tour</button>;
 }
 ```
 
-Mark elements with `data-tour="..."` as in plain HTML. With React Router, pass
-`navigate: (page) => navigate(page)` from `useNavigate()`.
+Mark elements with `data-tour="..."` as in plain HTML. With a router, pass
+`navigate: (page) => router.push(page)`. [Next.js and React](docs/nextjs.md) has the full
+version: the App Router, colors that follow your app's theme, and checking it in CI.
 
 ### Your own interface
 
@@ -240,6 +242,15 @@ Subscribe to it and render your own card; `placeCard` and `findTarget` are expor
 ```js
 import { TourController, placeCard, findTarget } from "tour-overlay";
 ```
+
+## Guides
+
+- [Next.js and React](docs/nextjs.md): installing, a tour button, pages with an id in
+  them, brand colors in light and dark.
+- [A tour in more than one language](docs/languages.md): files, voices and a full set of
+  Spanish strings.
+- [Your own voice](docs/custom-voices.md): a `--tts` script for a hosted text-to-speech
+  API, and what is easy to miss.
 
 ## Writing a good tour
 

@@ -14,7 +14,7 @@
    open-weights voice, through cli/kokoro_tts.py; see the README). ffmpeg encodes
    every take to mono MP3 and ffprobe measures it. */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,11 +45,20 @@ function run(cmd, args, opts = {}) {
   return r.stdout;
 }
 
-export function speak({ script, manifest, voiceDir, command, all, only, log = console.log }) {
+export function speak({ script, manifest, voiceDir, command, all, only, overwrite = false, log = console.log }) {
   manifest.takes ||= {};
   manifest.voice = script.voice;
   mkdirSync(voiceDir, { recursive: true });
   const todo = staleSteps(script, manifest, voiceDir, { all, only });
+  // A file this manifest never recorded may be another tour's take in a shared folder.
+  const owned = new Set(Object.keys(manifest.takes));
+  const foreign = todo.filter((s) => !owned.has(s.id) && existsSync(join(voiceDir, `${s.id}.mp3`))).map((s) => `${s.id}.mp3`);
+  if (foreign.length && !overwrite) {
+    throw new Error(
+      `${voiceDir} already holds ${foreign.join(", ")}, which this manifest did not record. ` +
+        "If another tour shares the folder, give each tour its own --voice-dir; to replace the files, pass --overwrite.",
+    );
+  }
   const tmp = mkdtempSync(join(tmpdir(), "tour-voice-"));
   try {
     for (const s of todo) {
@@ -68,10 +77,14 @@ export function speak({ script, manifest, voiceDir, command, all, only, log = co
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
-  // Forget takes for lines that are gone, and their files.
+  // Forget takes for lines that are gone, and delete their files. Only files this manifest
+  // recorded: anything else in the folder (another tour's takes) is left alone.
   const ids = new Set(script.steps.map((s) => s.id));
-  for (const id of Object.keys(manifest.takes)) if (!ids.has(id)) delete manifest.takes[id];
-  for (const f of readdirSync(voiceDir)) if (f.endsWith(".mp3") && !ids.has(f.slice(0, -4))) rmSync(join(voiceDir, f));
+  for (const id of Object.keys(manifest.takes)) {
+    if (ids.has(id)) continue;
+    delete manifest.takes[id];
+    rmSync(join(voiceDir, `${id}.mp3`), { force: true });
+  }
   const sorted = Object.fromEntries(script.steps.filter((s) => manifest.takes[s.id]).map((s) => [s.id, manifest.takes[s.id]]));
   return { manifest: { voice: manifest.voice, takes: sorted }, spoken: todo.length };
 }
