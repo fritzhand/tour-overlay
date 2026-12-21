@@ -21,6 +21,7 @@ and the app in step. No runtime dependencies. MIT.
 | `src/tour-overlay.css` | Every style. Theme tokens are custom properties on `.to-layer`. `src/styles.ts` is generated from it by the build; never edit that. |
 | `cli/` | `build.mjs` (source to script), `check.mjs` (the validator), `voice.mjs` (takes through any TTS command), `kokoro_tts.py`. |
 | `bin/tour-overlay.mjs` | The CLI entry: `build`, `check`, `voice`. |
+| `docs/` | Guides: Next.js and React, more than one language, your own voice. |
 | `examples/basic/` | A made-up two-page dashboard and its tour. `npm run example`. |
 | `test/` | `node --test` suites against `dist/` and `cli/`. |
 | `scripts/` | `build.mjs` (tsc, esbuild, styles), `serve.mjs` (the example server). |

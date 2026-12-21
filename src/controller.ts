@@ -11,8 +11,11 @@
      plays on; the overlay finds the step's element once the new page renders it;
    - without one, the controller saves its place in sessionStorage and loads the page;
      createTour picks the run up when that page loads (the sound may then wait for a
-     press of play, because a new page starts without the visitor's permission). */
-import { chaptersFor, runFrom, samePage, takeOf, type TourScript, type TourStep, type VoiceManifest } from "./core.js";
+     press of play, because a new page starts without the visitor's permission).
+   A page can have `:name` segments ("/projects/:id"). The controller keeps the values it
+   has seen on earlier steps and fills them in when it goes to such a page; with no value
+   to fill in, the step runs where the visitor is. */
+import { chaptersFor, fillPage, matchPage, runFrom, takeOf, type TourScript, type TourStep, type VoiceManifest } from "./core.js";
 import { StepPlayer } from "./player.js";
 
 /** closed; the launcher; running a step; the closing card. */
@@ -67,6 +70,7 @@ interface Saved {
   audience: string | null;
   index: number;
   muted: boolean;
+  params?: Record<string, string>;
 }
 
 /* Browser storage can be missing or throw (private windows, blocked site data). Never let it stop the tour. */
@@ -106,6 +110,8 @@ export class TourController {
   private key: string;
   /** The chapter the launcher was aimed at: marked seen with the run, so its offer does not return. */
   private aimed: string | null = null;
+  /** Values of `:name` page segments seen during this run, for going to the next page. */
+  private params: Record<string, string> = {};
 
   constructor(opts: ControllerOptions) {
     this.opts = opts;
@@ -203,6 +209,7 @@ export class TourController {
     if (!steps.length) return;
     this.player.unlock();
     this.emit({ type: "start", chapter: c });
+    this.params = this.seenParams(steps);
     this.set({ stage: "run", startAt: c, audience, steps, index: 0 });
     this.goTo(0);
   }
@@ -214,21 +221,25 @@ export class TourController {
     const index = Math.max(0, i);
     const step = steps[index];
     const loc = this.where();
-    if (step.page && loc && !samePage(step.page, loc.pathname, loc.search)) {
+    const here = step.page && loc ? matchPage(step.page, loc.pathname, loc.search) : {};
+    const target = here === null && step.page ? fillPage(step.page, this.params) : null;
+    if (here) Object.assign(this.params, here);
+    else if (target === null) console.warn(`tour-overlay: ${step.id}: no value for a segment of ${step.page}; the step runs on this page`);
+    if (target !== null) {
       if (this.opts.navigate) {
-        this.opts.navigate(step.page);
+        this.opts.navigate(target);
       } else if (typeof location !== "undefined") {
         // Another page: remember the place, and go there. createTour resumes on load.
         this.halt();
-        this.save({ startAt, audience: this.state.audience, index, muted: this.state.muted });
+        this.save({ startAt, audience: this.state.audience, index, muted: this.state.muted, params: this.params });
         this.set({ index, paused: true });
-        location.assign(step.page);
+        location.assign(target);
         return;
       }
     }
     const mine = ++this.token;
     this.set({ index, paused: false, blocked: false });
-    if (!this.opts.navigate) this.save({ startAt, audience: this.state.audience, index, muted: this.state.muted });
+    if (!this.opts.navigate) this.save({ startAt, audience: this.state.audience, index, muted: this.state.muted, params: this.params });
     this.emit({ type: "step", chapter: startAt, index, stepId: step.id });
     try {
       this.opts.onStep?.(step, index);
@@ -311,6 +322,14 @@ export class TourController {
   };
 
   /* ── pages ─────────────────────────────────────────── */
+  /** The `:name` values the current location gives to any of the run's pages. */
+  private seenParams(steps: TourStep[]): Record<string, string> {
+    const loc = this.where();
+    const params: Record<string, string> = {};
+    if (loc) for (const s of steps) if (s.page) Object.assign(params, matchPage(s.page, loc.pathname, loc.search));
+    return params;
+  }
+
   private where(): { pathname: string; search: string } | null {
     if (this.opts.location) return this.opts.location();
     if (typeof location === "undefined") return null;
@@ -337,10 +356,11 @@ export class TourController {
     const steps = runFrom(this.script, saved.startAt, saved.audience);
     const step = steps[saved.index];
     const loc = this.where();
-    if (!step || (step.page && loc && !samePage(step.page, loc.pathname, loc.search))) {
+    if (!step || (step.page && loc && !matchPage(step.page, loc.pathname, loc.search))) {
       this.save(null);
       return false;
     }
+    this.params = { ...saved.params };
     this.player.unlock();
     this.set({ stage: "run", startAt: saved.startAt, audience: saved.audience, steps, index: saved.index, muted: !!saved.muted });
     this.goTo(saved.index);

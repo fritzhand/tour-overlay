@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- A step's `page` can have `:name` segments (`/projects/:id`). The run fills them in from
+  the pages it has already been on; with no value, the step runs where the visitor is.
+- `voice` deletes only the takes its manifest recorded, so several tours can share a voice
+  folder. It stops rather than overwrite a file its manifest did not make (`--overwrite`
+  replaces it). `check --voice` no longer reports other files in the folder.
+- The launcher no longer says words appear "as they are spoken" when no step has a take.
+  New string: `fineNoVoice`.
+- Guides: Next.js and React, more than one language, your own voice.
+
 ## 0.1.0 (16-Dec-2026)
 
 First release.

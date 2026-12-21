@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, existsSync, symlinkSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, existsSync, symlinkSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -93,6 +93,24 @@ test("voice end to end with a stand-in engine (needs ffmpeg)", { skip: !hasFfmpe
   assert.deepEqual(checkTour({ scriptText: render(script), voice: true, manifest, voiceDir: dir }), []);
   const again = speak({ script, manifest, voiceDir: dir, command, log: () => {} });
   assert.equal(again.spoken, 0, "nothing is stale");
+});
+
+test("voice: two tours can share a folder; each deletes only its own takes (needs ffmpeg)", { skip: !hasFfmpeg && "ffmpeg not installed" }, () => {
+  const command = "ffmpeg -loglevel error -f lavfi -i anullsrc=r=24000:cl=mono -t 1.2 -f wav {out}";
+  const dir = mkdtempSync(join(tmpdir(), "tour-voice-shared-"));
+  const a = buildScript(source);
+  const b = buildScript({ ...source, steps: [{ ...source.steps[0], id: "b1" }, { ...source.steps[1], id: "b2" }] });
+  const ma = speak({ script: a, manifest: { takes: {} }, voiceDir: dir, command, log: () => {} }).manifest;
+  const mb = speak({ script: b, manifest: { takes: {} }, voiceDir: dir, command, log: () => {} }).manifest;
+  assert.deepEqual(readdirSync(dir).sort(), ["b1.mp3", "b2.mp3", "s1.mp3", "s2.mp3"], "voicing tour b kept tour a's takes");
+  // Tour a drops a line: its file goes, tour b's stay.
+  const a2 = buildScript({ ...source, steps: [source.steps[0]], chapters: [source.chapters[0]] });
+  speak({ script: a2, manifest: ma, voiceDir: dir, command, log: () => {} });
+  assert.deepEqual(readdirSync(dir).sort(), ["b1.mp3", "b2.mp3", "s1.mp3"]);
+  assert.deepEqual(checkTour({ scriptText: render(b), voice: true, manifest: mb, voiceDir: dir }), [], "another tour's files are not this tour's problem");
+  // A third tour whose ids clash with files it does not own is stopped, not let to overwrite them.
+  assert.throws(() => speak({ script: b, manifest: { takes: {} }, voiceDir: dir, command, log: () => {} }), /did not record.*--overwrite/);
+  assert.equal(speak({ script: b, manifest: { takes: {} }, voiceDir: dir, command, overwrite: true, log: () => {} }).spoken, 2);
 });
 
 test("the CLI builds and checks the example", () => {

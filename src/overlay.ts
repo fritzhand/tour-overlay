@@ -5,7 +5,7 @@
    Captions are always on: the card shows the narration's words, so the tour works with
    the sound off and for people who cannot hear it. The spotlight takes no pointer
    events, so the page underneath stays usable while the tour runs. */
-import { chapterSeconds, chaptersFor, duration, placeCard, safeHref, stepSeconds, type Box, type Insets, type TourStep } from "./core.js";
+import { chapterSeconds, chaptersFor, duration, hasVoice, placeCard, safeHref, stepSeconds, type Box, type Insets, type TourStep } from "./core.js";
 import type { TourController, TourState } from "./controller.js";
 
 export interface TourStrings {
@@ -14,7 +14,10 @@ export interface TourStrings {
   startAt: (chapterTitle: string) => string;
   notNow: string;
   about: (duration: string) => string;
+  /** Small print under the launcher when the tour has a voice. */
   fine: string;
+  /** Small print under the launcher when no step has a take: captions only. */
+  fineNoVoice: string;
   chaptersLabel: string;
   endTitle: string;
   endText: string;
@@ -42,6 +45,7 @@ export const DEFAULT_STRINGS: TourStrings = {
   notNow: "Not now",
   about: (d) => `about ${d}`,
   fine: "Words appear on screen as they are spoken. Press Esc to leave at any time.",
+  fineNoVoice: "Press Esc to leave at any time.",
   chaptersLabel: "Start from a chapter",
   endTitle: "That is the tour",
   endText: "",
@@ -244,7 +248,7 @@ export class TourOverlay {
             .map((c) => `<li><button type="button" class="to-chapter" data-chapter="${esc(c.id)}"><span>${esc(c.title)}</span><span class="to-dim">${esc(duration(chapterSeconds(script, c.id, manifest)))}</span></button></li>`)
             .join("")}</ol>`
         : "";
-    const fine = [script.note, s.fine].filter(Boolean).map(esc).join(" ");
+    const fine = [script.note, hasVoice(script, manifest) ? s.fine : s.fineNoVoice].filter(Boolean).map(esc).join(" ");
     const el = this.mountDialog(
       `<h2 id="to-launch-title" class="to-h">${esc(script.title ?? s.launchTitle)}</h2>` +
         (script.lede ? `<p class="to-lede">${esc(script.lede)}</p>` : "") +

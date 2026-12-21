@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { takeOf, safeHref, readingMs, stepSeconds, duration, chaptersFor, runFrom, samePage, parseTourParam, withoutTourParam, placeCard, DWELL_S } from "../dist/core.js";
+import { takeOf, hasVoice, safeHref, readingMs, stepSeconds, duration, chaptersFor, runFrom, samePage, matchPage, fillPage, parseTourParam, withoutTourParam, placeCard, DWELL_S } from "../dist/core.js";
 import { script, manifest } from "./fixtures.mjs";
 
 const step = (id) => script.steps.find((s) => s.id === id);
@@ -59,6 +59,29 @@ test("page matching ignores trailing slashes and needs the step's query", () => 
   assert.ok(samePage("/settings?tab=billing", "/settings", "?x=1&tab=billing"));
   assert.ok(!samePage("/settings?tab=billing", "/settings", "?tab=team"));
   assert.ok(!samePage("/app", "/", ""));
+});
+
+test("page patterns: :name segments match one segment and give its value", () => {
+  assert.deepEqual(matchPage("/projects/:id", "/projects/42", ""), { id: "42" });
+  assert.deepEqual(matchPage("/projects/:id/edit", "/projects/42/edit/", ""), { id: "42" });
+  assert.deepEqual(matchPage("/projects/:id?tab=files", "/projects/7", "?tab=files"), { id: "7" });
+  assert.equal(matchPage("/projects/:id?tab=files", "/projects/7", "?tab=team"), null);
+  assert.equal(matchPage("/projects/:id", "/projects", ""), null, "the segment must be there");
+  assert.equal(matchPage("/projects/:id", "/projects/42/edit", ""), null, "and only one segment");
+  assert.equal(matchPage("/projects/:id", "/teams/42", ""), null);
+  assert.deepEqual(matchPage("/app", "/app", ""), {});
+  assert.deepEqual(matchPage(undefined, "/anything", ""), {});
+  assert.ok(samePage("/projects/:id", "/projects/abc", ""));
+  assert.equal(fillPage("/projects/:id/edit?tab=files", { id: "42" }), "/projects/42/edit?tab=files");
+  assert.equal(fillPage("/projects/:id", { id: "a b/c" }), "/projects/a%20b%2Fc");
+  assert.equal(fillPage("/projects/:id", {}), null, "no value: nowhere to go");
+  assert.equal(fillPage("/settings", {}), "/settings");
+});
+
+test("hasVoice: true only when some step has a current take", () => {
+  assert.equal(hasVoice(script, manifest), true);
+  assert.equal(hasVoice(script, null), false);
+  assert.equal(hasVoice(script, { takes: { b1: { hash: "OLD", seconds: 3 } } }), false, "a stale take is no voice");
 });
 
 test("?tour opens the launcher; ?tour=<chapter> aims it", () => {
