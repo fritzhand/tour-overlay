@@ -156,7 +156,7 @@ export function matchPage(stepPage: string | undefined, pathname: string, search
   if (want.length !== have.length) return null;
   const params: Record<string, string> = {};
   for (let i = 0; i < want.length; i++) {
-    if (want[i].startsWith(":") && want[i].length > 1) params[want[i].slice(1)] = have[i];
+    if (want[i].startsWith(":") && want[i].length > 1) params[want[i].slice(1)] = decodeSegment(have[i]);
     else if (want[i] !== have[i]) return null;
   }
   if (query) {
@@ -164,6 +164,15 @@ export function matchPage(stepPage: string | undefined, pathname: string, search
     for (const [k, v] of new URLSearchParams(query)) if (have.get(k) !== v) return null;
   }
   return params;
+}
+
+/* A location's path is URL-encoded; keep the decoded value so fillPage encodes it once. */
+function decodeSegment(seg: string): string {
+  try {
+    return decodeURIComponent(seg);
+  } catch {
+    return seg;
+  }
 }
 
 /** Does the current location already show a step's page? See matchPage. */

@@ -100,6 +100,10 @@ run and fills them in when it moves to another page, so a run that starts on
 `/projects/42` goes on to `/projects/42/files`. When a value is not known (the run never
 passed a page that had it), the step runs on the page the person is on.
 
+Values are kept by name, not by page, so give different records different names:
+`/projects/:projectId` and `/users/:userId`. With `:id` on both, a run that starts on
+`/projects/42` would open `/users/42`.
+
 For `tour-overlay check --pages`, list the pattern as written: `--pages /,/projects/:id`.
 
 ## Colors that match your app

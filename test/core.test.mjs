@@ -75,6 +75,10 @@ test("page patterns: :name segments match one segment and give its value", () =>
   assert.equal(fillPage("/projects/:id/edit?tab=files", { id: "42" }), "/projects/42/edit?tab=files");
   assert.equal(fillPage("/projects/:id", { id: "a b/c" }), "/projects/a%20b%2Fc");
   assert.equal(fillPage("/projects/:id", {}), null, "no value: nowhere to go");
+  const encoded = matchPage("/projects/:id", "/projects/caf%C3%A9%20bar", "");
+  assert.deepEqual(encoded, { id: "café bar" }, "values are decoded");
+  assert.equal(fillPage("/projects/:id/files", encoded), "/projects/caf%C3%A9%20bar/files", "and encoded once on the way out");
+  assert.deepEqual(matchPage("/projects/:id", "/projects/100%", ""), { id: "100%" }, "a malformed escape is kept as it is");
   assert.equal(fillPage("/settings", {}), "/settings");
 });
 
