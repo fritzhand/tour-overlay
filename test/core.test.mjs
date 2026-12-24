@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { takeOf, hasVoice, safeHref, readingMs, stepSeconds, duration, chaptersFor, runFrom, samePage, matchPage, fillPage, parseTourParam, withoutTourParam, placeCard, DWELL_S } from "../dist/core.js";
+import { takeOf, hasVoice, safeHref, readingMs, stepSeconds, duration, chaptersFor, runFrom, samePage, matchPage, fillPage, parseTourParam, withoutTourParam, placeCard, scrollDelta, fitRing, DWELL_S } from "../dist/core.js";
 import { script, manifest } from "./fixtures.mjs";
 
 const step = (id) => script.steps.find((s) => s.id === id);
@@ -133,4 +133,31 @@ test("narrow screens: full width, top when the target is low", () => {
   const c = { w: 366, h: 200 };
   assert.equal(placeCard({ x: 10, y: 700, w: 100, h: 40 }, c, phone, { ...inset, top: 20 }, true).y, 32);
   assert.equal(placeCard({ x: 10, y: 100, w: 100, h: 40 }, c, phone, inset, true).y, 844 - 200 - 12);
+});
+
+test("scrolling makes room for the card under the element, and leaves a step that already fits alone", () => {
+  const vp = { w: 1280, h: 800 };
+  const inset = { top: 64, bottom: 0, left: 0, right: 0 };
+  const card = { w: 400, h: 240 };
+  // Fits with the card: the two are centered together, and the card then covers nothing.
+  const el = { x: 100, y: 1200, w: 1000, h: 300 };
+  const by = scrollDelta(el, card, vp, inset);
+  const after = { ...el, y: el.y - by };
+  const p = placeCard(after, card, vp, inset, false);
+  assert.ok(after.y >= 64 && p.y >= after.y + after.h && p.y + card.h <= 800);
+  // On screen, but the card would land on it: it moves.
+  assert.notEqual(scrollDelta({ ...el, y: 280, h: 330 }, card, vp, inset), null);
+  // Already fine.
+  assert.equal(scrollDelta({ ...el, y: 100, h: 200 }, card, vp, inset), null);
+  // Taller than the window: from its top.
+  assert.equal(scrollDelta({ ...el, y: 2000, h: 3000 }, card, vp, inset), 2000 - 64 - 12);
+});
+
+test("the ring on a tall element stops above the card, and other rings keep their size", () => {
+  const vp = { h: 800 };
+  const inset = { top: 64, bottom: 0, left: 0, right: 0 };
+  const tall = fitRing({ x: 0, y: 70, w: 900, h: 726 }, { h: 200 }, vp, inset);
+  assert.ok(tall.y + tall.h <= 800 - 200 - 12);
+  const small = { x: 0, y: 300, w: 300, h: 80 };
+  assert.deepEqual(fitRing(small, { h: 200 }, vp, inset), small);
 });

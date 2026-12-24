@@ -5,7 +5,7 @@
    Captions are always on: the card shows the narration's words, so the tour works with
    the sound off and for people who cannot hear it. The spotlight takes no pointer
    events, so the page underneath stays usable while the tour runs. */
-import { chapterSeconds, chaptersFor, duration, hasVoice, placeCard, safeHref, stepSeconds, type Box, type Insets, type TourStep } from "./core.js";
+import { chapterSeconds, chaptersFor, duration, fitRing, hasVoice, placeCard, safeHref, scrollDelta, stepSeconds, type Box, type Insets, type TourStep } from "./core.js";
 import type { TourController, TourState } from "./controller.js";
 
 export interface TourStrings {
@@ -101,6 +101,15 @@ const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.x 
 function visible(el: Element): el is HTMLElement {
   const r = (el as HTMLElement).getBoundingClientRect();
   return r.width > 1 && r.height > 1 && getComputedStyle(el).visibility !== "hidden";
+}
+
+/** Is the element in a panel of its own (a fixed header, a drawer, a scrolling sidebar), and not part of the page's flow? */
+function inPanel(el: HTMLElement): boolean {
+  for (let p: HTMLElement | null = el; p && p !== document.body; p = p.parentElement) {
+    const s = getComputedStyle(p);
+    if (s.position === "fixed" || (p !== el && /(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight)) return true;
+  }
+  return false;
 }
 
 /** The element a step points at: the first visible element carrying any of its names, in the order given. */
@@ -499,12 +508,20 @@ export class TourOverlay {
 
     const vp = { w: window.innerWidth, h: window.innerHeight };
     const inset = this.insets();
+    const size = { w: this.card.offsetWidth, h: this.card.offsetHeight };
+    const narrow = matches(this.o.narrowQuery ?? "(max-width: 640px)");
     let box: Box | null = null;
     if (el && rect) {
+      // An element of the fixed header or a drawer is not behind them: no inset applies, and the page stays put.
+      const own = inPanel(el);
       if (this.scrolledFor !== step.id) {
         this.scrolledFor = step.id;
-        if (rect.top < inset.top || rect.bottom > vp.h - inset.bottom) {
-          el.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+        const behavior = reducedMotion() ? "auto" : "smooth";
+        const by = own ? null : scrollDelta({ x: rect.left, y: rect.top, w: rect.width, h: rect.height }, size, vp, inset, narrow);
+        const hidden = own && (rect.top < 0 || rect.bottom > vp.h);
+        if (hidden) el.scrollIntoView({ block: "center", behavior });
+        else if (by !== null) window.scrollBy({ top: by, behavior });
+        if (hidden || by !== null) {
           this.settleUntil = Math.max(this.settleUntil, Date.now() + 600);
           rect = el.getBoundingClientRect();
         }
@@ -512,10 +529,11 @@ export class TourOverlay {
       const pad = this.o.padding ?? 6;
       // Ring only the part of the element that is on screen.
       const x1 = Math.max(rect.left, 4);
-      const y1 = Math.max(rect.top, inset.top + 4);
+      const y1 = Math.max(rect.top, own ? 4 : inset.top + 4);
       const x2 = Math.min(rect.right, vp.w - 4);
       const y2 = Math.min(rect.bottom, vp.h - 4);
       if (x2 - x1 > 4 && y2 - y1 > 4) box = { x: Math.round(x1 - pad), y: Math.round(y1 - pad), w: Math.round(x2 - x1 + pad * 2), h: Math.round(y2 - y1 + pad * 2) };
+      if (box && !own) box = fitRing(box, size, vp, inset);
     }
     let moved = false;
     if (!sameBox(box, this.box)) {
@@ -524,8 +542,7 @@ export class TourOverlay {
       this.spot.dataset.off = box ? "false" : "true";
       if (box) Object.assign(this.spot.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
     }
-    const size = { w: this.card.offsetWidth, h: this.card.offsetHeight };
-    const p = placeCard(box, size, vp, inset, matches(this.o.narrowQuery ?? "(max-width: 640px)"));
+    const p = placeCard(box, size, vp, inset, narrow);
     const t = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
     if (this.card.style.transform !== t) {
       moved = true;

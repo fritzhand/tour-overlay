@@ -231,6 +231,29 @@ export const NO_INSETS: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const MARGIN = 12;
 const GAP = 14;
 
+/**
+ * How far to scroll so a step's element and the card can both be seen, or null when they
+ * already can. The element goes high enough for the card to fit under it, the two centered
+ * together. One that leaves the card no room is shown from its top: the middle of a long
+ * list says nothing about what the list is.
+ */
+export function scrollDelta(el: Box, card: { w: number; h: number }, vp: { w: number; h: number }, inset: Insets = NO_INSETS, narrow = false): number | null {
+  const seen = el.y >= inset.top && el.y + el.h <= vp.h - inset.bottom;
+  if (seen && !overlaps({ ...placeCard(el, card, vp, inset, narrow), w: card.w, h: card.h }, el)) return null;
+  const spare = vp.h - inset.top - inset.bottom - MARGIN * 2 - GAP - card.h - el.h;
+  // A phone's card is docked at the bottom, so there the element is centered in what is left above it.
+  const top = inset.top + MARGIN + Math.max(0, spare / 2);
+  const by = Math.round(el.y - top);
+  return Math.abs(by) < 2 ? null : by;
+}
+
+/** Shortens the ring on an element that leaves the card no room, so the card docks under it and not on it. */
+export function fitRing(ring: Box, card: { h: number }, vp: { h: number }, inset: Insets = NO_INSETS): Box {
+  const room = vp.h - inset.bottom - card.h - MARGIN - GAP - ring.y;
+  const high = ring.y < inset.top + (vp.h - inset.top) * 0.25;
+  return high && room > 120 && ring.h > room ? { ...ring, h: room } : ring;
+}
+
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
