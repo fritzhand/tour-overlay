@@ -230,6 +230,7 @@ export const NO_INSETS: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
 
 const MARGIN = 12;
 const GAP = 14;
+const MIN_RING = 48;
 
 /**
  * How far to scroll so a step's element and the card can both be seen, or null when they
@@ -247,11 +248,25 @@ export function scrollDelta(el: Box, card: { w: number; h: number }, vp: { w: nu
   return Math.abs(by) < 2 ? null : by;
 }
 
-/** Shortens the ring on an element that leaves the card no room, so the card docks under it and not on it. */
-export function fitRing(ring: Box, card: { h: number }, vp: { h: number }, inset: Insets = NO_INSETS): Box {
-  const room = vp.h - inset.bottom - card.h - MARGIN - GAP - ring.y;
+/**
+ * Shortens the ring on an element the card would cover, so the card docks under it and not on
+ * it. On a very short screen the ring keeps its first 48 px, and the card may touch that: the
+ * top of the element still shows.
+ */
+export function fitRing(ring: Box, card: { w: number; h: number }, vp: { w: number; h: number }, inset: Insets = NO_INSETS, narrow = false): Box {
   const high = ring.y < inset.top + (vp.h - inset.top) * 0.25;
-  return high && room > 120 && ring.h > room ? { ...ring, h: room } : ring;
+  if (!high || !overlaps({ ...placeCard(ring, card, vp, inset, narrow), w: card.w, h: card.h }, ring)) return ring;
+  const room = Math.max(MIN_RING, vp.h - inset.bottom - card.h - MARGIN - GAP - ring.y);
+  return ring.h > room ? { ...ring, h: room } : ring;
+}
+
+/**
+ * How far to scroll a box so that a stretch of it, `size` long from `start`, lies between `from`
+ * and `to`: the shortest way, 0 when it already does. A stretch longer than the box shows its start.
+ */
+export function nearestDelta(start: number, size: number, from: number, to: number): number {
+  if (start < from || size > to - from) return start - from;
+  return Math.max(0, start + size - to);
 }
 
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
