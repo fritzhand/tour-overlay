@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { takeOf, hasVoice, safeHref, readingMs, stepSeconds, duration, chaptersFor, runFrom, samePage, matchPage, fillPage, parseTourParam, withoutTourParam, placeCard, DWELL_S } from "../dist/core.js";
+import { takeOf, hasVoice, safeHref, readingMs, stepSeconds, duration, chaptersFor, runFrom, samePage, matchPage, fillPage, parseTourParam, withoutTourParam, placeCard, scrollDelta, fitRing, nearestDelta, DWELL_S } from "../dist/core.js";
 import { script, manifest } from "./fixtures.mjs";
 
 const step = (id) => script.steps.find((s) => s.id === id);
@@ -133,4 +133,56 @@ test("narrow screens: full width, top when the target is low", () => {
   const c = { w: 366, h: 200 };
   assert.equal(placeCard({ x: 10, y: 700, w: 100, h: 40 }, c, phone, { ...inset, top: 20 }, true).y, 32);
   assert.equal(placeCard({ x: 10, y: 100, w: 100, h: 40 }, c, phone, inset, true).y, 844 - 200 - 12);
+});
+
+test("scrolling makes room for the card under the element, and leaves a step that already fits alone", () => {
+  const vp = { w: 1280, h: 800 };
+  const inset = { top: 64, bottom: 0, left: 0, right: 0 };
+  const card = { w: 400, h: 240 };
+  // Fits with the card: the two are centered together, and the card then covers nothing.
+  const el = { x: 100, y: 1200, w: 1000, h: 300 };
+  const by = scrollDelta(el, card, vp, inset);
+  const after = { ...el, y: el.y - by };
+  const p = placeCard(after, card, vp, inset, false);
+  assert.ok(after.y >= 64 && p.y >= after.y + after.h && p.y + card.h <= 800);
+  // On screen, but the card would land on it: it moves.
+  assert.notEqual(scrollDelta({ ...el, y: 280, h: 330 }, card, vp, inset), null);
+  // Already fine.
+  assert.equal(scrollDelta({ ...el, y: 100, h: 200 }, card, vp, inset), null);
+  // Taller than the window: from its top.
+  assert.equal(scrollDelta({ ...el, y: 2000, h: 3000 }, card, vp, inset), 2000 - 64 - 12);
+});
+
+test("the ring on a tall element stops above the card, and other rings keep their size", () => {
+  const vp = { w: 1280, h: 800 };
+  const inset = { top: 64, bottom: 0, left: 0, right: 0 };
+  const card = { w: 400, h: 200 };
+  const tall = fitRing({ x: 0, y: 70, w: 900, h: 726 }, card, vp, inset);
+  assert.ok(tall.y + tall.h <= 800 - 200 - 12);
+  const small = { x: 0, y: 300, w: 300, h: 80 };
+  assert.deepEqual(fitRing(small, card, vp, inset), small);
+  // A tall sidebar leaves room for the card beside it: nothing to cut.
+  const side = { x: 0, y: 70, w: 260, h: 726 };
+  assert.deepEqual(fitRing(side, card, vp, inset), side);
+});
+
+test("on a short screen the ring is still trimmed, so the top of a tall element stays in sight", () => {
+  const vp = { w: 390, h: 480 };
+  const inset = { top: 64, bottom: 0, left: 0, right: 0 };
+  const card = { w: 366, h: 280 };
+  const ring = fitRing({ x: 6, y: 70, w: 378, h: 412 }, card, vp, inset, true);
+  const p = placeCard(ring, card, vp, inset, true);
+  assert.ok(ring.h > 48 && p.y >= ring.y + ring.h, "the card docks under the ring");
+  // No room at all: the ring keeps its first 48 px, and the card stays at the bottom.
+  const tiny = fitRing({ x: 6, y: 70, w: 378, h: 300 }, card, { w: 390, h: 380 }, inset, true);
+  assert.equal(tiny.h, 48);
+  assert.equal(placeCard(tiny, card, { w: 390, h: 380 }, inset, true).y, 380 - 280 - 12);
+});
+
+test("nearestDelta scrolls the shortest way, and shows the start of what does not fit", () => {
+  assert.equal(nearestDelta(100, 200, 0, 800), 0);
+  assert.equal(nearestDelta(1500, 200, 0, 800), 900);
+  assert.equal(nearestDelta(-300, 200, 0, 800), -300);
+  assert.equal(nearestDelta(50, 1200, 0, 800), 50);
+  assert.equal(nearestDelta(0, 1200, 0, 800), 0);
 });

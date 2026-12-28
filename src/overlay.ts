@@ -5,7 +5,7 @@
    Captions are always on: the card shows the narration's words, so the tour works with
    the sound off and for people who cannot hear it. The spotlight takes no pointer
    events, so the page underneath stays usable while the tour runs. */
-import { chapterSeconds, chaptersFor, duration, hasVoice, placeCard, safeHref, stepSeconds, type Box, type Insets, type TourStep } from "./core.js";
+import { chapterSeconds, chaptersFor, duration, fitRing, hasVoice, nearestDelta, placeCard, safeHref, scrollDelta, stepSeconds, type Box, type Insets, type TourStep } from "./core.js";
 import type { TourController, TourState } from "./controller.js";
 
 export interface TourStrings {
@@ -101,6 +101,59 @@ const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.x 
 function visible(el: Element): el is HTMLElement {
   const r = (el as HTMLElement).getBoundingClientRect();
   return r.width > 1 && r.height > 1 && getComputedStyle(el).visibility !== "hidden";
+}
+
+/** Is the element in a panel of its own (a fixed header, a drawer, a scrolling sidebar), and not part of the page's flow? */
+function inPanel(el: HTMLElement): boolean {
+  for (let p: HTMLElement | null = el; p && p !== document.body; p = p.parentElement) {
+    const s = getComputedStyle(p);
+    if (s.position === "fixed" || (p !== el && /(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight)) return true;
+  }
+  return false;
+}
+
+/** The boxes around an element that a reader can scroll, from the inside out, up to a fixed panel. */
+function scrollers(el: HTMLElement, axis: "X" | "Y"): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  for (let p: HTMLElement | null = el; p && p !== document.body; p = p.parentElement) {
+    const s = getComputedStyle(p);
+    const more = axis === "X" ? p.scrollWidth > p.clientWidth : p.scrollHeight > p.clientHeight;
+    if (p !== el && more && /(auto|scroll)/.test(axis === "X" ? s.overflowX : s.overflowY)) out.push(p);
+    if (s.position === "fixed") break;
+  }
+  return out;
+}
+
+/** Is part of a panel's element outside the window, or scrolled out of the panel's own view? */
+function clipped(el: HTMLElement, vp: { w: number; h: number }): boolean {
+  const r = el.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > vp.h) return true;
+  const down = scrollers(el, "Y").some((p) => { const b = p.getBoundingClientRect(); return r.top < b.top - 1 || r.bottom > b.bottom + 1; });
+  return down || scrollers(el, "X").some((p) => { const b = p.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1; });
+}
+
+/** Brings an element of the page's flow into view sideways: a card in a carousel, a column of a wide table. Returns what is left for the window to scroll. */
+function revealAcross(el: HTMLElement, vp: { w: number; h: number }, behavior: ScrollBehavior): number {
+  const r = el.getBoundingClientRect();
+  let left = r.left;
+  for (const p of scrollers(el, "X")) {
+    const b = p.getBoundingClientRect();
+    const from = b.left + p.clientLeft;
+    let by = nearestDelta(left, r.width, from, from + p.clientWidth);
+    // A carousel that snaps would settle on a neighbor from the nearest place, so aim for the middle.
+    if (by && !/^(none)?$/.test(getComputedStyle(p).scrollSnapType) && r.width < p.clientWidth) by = left + r.width / 2 - from - p.clientWidth / 2;
+    const want = p.scrollLeft + Math.round(by);
+    // Right-to-left scrollers count down from 0.
+    const max = p.scrollWidth - p.clientWidth;
+    const to = getComputedStyle(p).direction === "rtl" ? Math.min(0, Math.max(-max, want)) : Math.max(0, Math.min(max, want));
+    if (Math.abs(to - p.scrollLeft) < 2) continue;
+    left -= to - p.scrollLeft;
+    p.scrollTo({ left: to, behavior });
+  }
+  // A page that hides what sticks out sideways gives the reader no way to scroll back.
+  const fixedWidth = [document.documentElement, document.body].some((n) => /(hidden|clip)/.test(getComputedStyle(n).overflowX));
+  const by = fixedWidth ? 0 : Math.round(nearestDelta(left, r.width, 0, vp.w));
+  return Math.abs(by) < 2 ? 0 : by;
 }
 
 /** The element a step points at: the first visible element carrying any of its names, in the order given. */
@@ -499,12 +552,22 @@ export class TourOverlay {
 
     const vp = { w: window.innerWidth, h: window.innerHeight };
     const inset = this.insets();
+    const size = { w: this.card.offsetWidth, h: this.card.offsetHeight };
+    const narrow = matches(this.o.narrowQuery ?? "(max-width: 640px)");
     let box: Box | null = null;
     if (el && rect) {
+      // An element of the fixed header or a drawer is not behind them: no inset applies, and the page stays put.
+      const own = inPanel(el);
       if (this.scrolledFor !== step.id) {
         this.scrolledFor = step.id;
-        if (rect.top < inset.top || rect.bottom > vp.h - inset.bottom) {
-          el.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+        const behavior = reducedMotion() ? "auto" : "smooth";
+        const by = own ? null : scrollDelta({ x: rect.left, y: rect.top, w: rect.width, h: rect.height }, size, vp, inset, narrow);
+        const across = own ? 0 : revealAcross(el, vp, behavior);
+        const hidden = own && clipped(el, vp);
+        const taller = own && scrollers(el, "Y").some((p) => el!.offsetHeight > p.clientHeight);
+        if (hidden) el.scrollIntoView({ block: taller ? "start" : "center", inline: "nearest", behavior });
+        else if (by !== null || across) window.scrollBy({ top: by ?? 0, left: across, behavior });
+        if (hidden || by !== null || across) {
           this.settleUntil = Math.max(this.settleUntil, Date.now() + 600);
           rect = el.getBoundingClientRect();
         }
@@ -512,10 +575,11 @@ export class TourOverlay {
       const pad = this.o.padding ?? 6;
       // Ring only the part of the element that is on screen.
       const x1 = Math.max(rect.left, 4);
-      const y1 = Math.max(rect.top, inset.top + 4);
+      const y1 = Math.max(rect.top, own ? 4 : inset.top + 4);
       const x2 = Math.min(rect.right, vp.w - 4);
       const y2 = Math.min(rect.bottom, vp.h - 4);
       if (x2 - x1 > 4 && y2 - y1 > 4) box = { x: Math.round(x1 - pad), y: Math.round(y1 - pad), w: Math.round(x2 - x1 + pad * 2), h: Math.round(y2 - y1 + pad * 2) };
+      if (box) box = fitRing(box, size, vp, inset, narrow);
     }
     let moved = false;
     if (!sameBox(box, this.box)) {
@@ -524,8 +588,7 @@ export class TourOverlay {
       this.spot.dataset.off = box ? "false" : "true";
       if (box) Object.assign(this.spot.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
     }
-    const size = { w: this.card.offsetWidth, h: this.card.offsetHeight };
-    const p = placeCard(box, size, vp, inset, matches(this.o.narrowQuery ?? "(max-width: 640px)"));
+    const p = placeCard(box, size, vp, inset, narrow);
     const t = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
     if (this.card.style.transform !== t) {
       moved = true;
